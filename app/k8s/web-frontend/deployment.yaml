@@ -1,0 +1,47 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-frontend-deployment
+  labels:
+    app: web-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-frontend
+  template:
+    metadata:
+      labels:
+        app: web-frontend
+    spec:
+      containers:
+        - name: web-frontend
+          image: web-frontend:dev
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: health
+              containerPort: 8070
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+---
+#change this for cloud deploy
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-frontend-service
+spec:
+  selector:
+    app: web-frontend
+  ports:
+    - name: http-port
+      port: 80
+      targetPort: http

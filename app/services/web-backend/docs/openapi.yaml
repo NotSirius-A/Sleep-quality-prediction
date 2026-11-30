@@ -1,0 +1,112 @@
+openapi: 3.0.3
+info:
+  title: Sleep Fatigue Inference API
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:5000
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is up
+  /api/predict:
+    post:
+      operationId: postPredict
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PredictRequest'
+      responses:
+        '200':
+          description: Prediction result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PredictResponse'
+        '400':
+          description: Invalid or malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Prediction failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    PredictRequest:
+      type: object
+      required:
+        - bedtime_phone_minutes
+        - blue_light_filter_active
+        - caffeine_post_5pm_mg
+        - physical_activity_min
+        - primary_bedtime_app
+        - chronotype
+      additionalProperties: false
+      properties:
+        bedtime_phone_minutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+        blue_light_filter_active:
+          type: integer
+          enum: [0, 1]
+        caffeine_post_5pm_mg:
+          type: integer
+          minimum: 0
+          maximum: 2000
+        physical_activity_min:
+          type: integer
+          minimum: 0
+          maximum: 1440
+        primary_bedtime_app:
+          type: string
+          enum:
+            - Instagram / Reddit
+            - YouTube
+            - TikTok / Reels
+            - News / Reading
+            - Streaming (Netflix/Hulu)
+        chronotype:
+          type: string
+          enum:
+            - Intermediate
+            - Night Owl
+            - Morning Lark
+      example:
+        bedtime_phone_minutes: 20
+        blue_light_filter_active: 1
+        caffeine_post_5pm_mg: 30
+        physical_activity_min: 20
+        primary_bedtime_app: YouTube
+        chronotype: Intermediate
+    PredictResponse:
+      type: object
+      required:
+        - next_day_fatigue_score
+      properties:
+        next_day_fatigue_score:
+          type: number
+          format: float
+          minimum: 1.0
+          maximum: 10.0
+      example:
+        next_day_fatigue_score: 4.2
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+      example:
+        error: "Field 'chronotype' must be one of: Intermediate, Morning Lark, Night Owl"

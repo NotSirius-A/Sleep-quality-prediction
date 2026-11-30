@@ -1,0 +1,94 @@
+services:
+  traefik:
+    image: traefik:v3.6
+    container_name: traefik
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - traefik_proxy
+    ports:
+      #- "8079:80"
+      - "8080:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      # EntryPoints
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
+
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.websecure.http.tls=false"
+
+      # Providers
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=traefik_proxy"
+
+      # Health check
+      - "--ping=true"
+
+    healthcheck:
+        test: ["CMD", "traefik", "healthcheck", "--ping"]
+        interval: 10s
+        timeout: 5s
+        retries: 3
+        start_period: 15s
+
+
+  web-frontend:
+    build: ./services/web-frontend
+    container_name: web-frontend
+    restart: unless-stopped
+    expose:
+      - 8080
+    networks:
+      - traefik_proxy
+    # depends_on:
+    #   web-backend:
+    #       condition: service_healthy
+    labels:
+      - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_traefik_proxy"
+      - "traefik.enable=true"
+      - "traefik.http.routers.webfrontend.rule=Host(`localhost`) && !PathPrefix(`/api`)"
+      - "traefik.http.routers.webfrontend.entrypoints=websecure"
+      - "traefik.http.services.webfrontend.loadbalancer.server.port=8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://0.0.0.0:8070/health"]
+      interval: 15s
+      timeout: 15s
+      retries: 3
+      start_period: 10s
+
+
+  web-backend:
+    build: ./services/web-backend
+    container_name: web-backend
+    restart: unless-stopped
+    expose:
+      - 8000
+    networks:
+      - traefik_proxy
+    environment:
+     - FLASK_ENV=production
+     - FLASK_DEBUG=True
+     - MODEL_PATH=/models/sleep_fatigue_pipeline.skops
+     - LOG_LEVEL=INFO
+    labels:
+      - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_traefik_proxy"
+      - "traefik.enable=true"
+      - "traefik.http.routers.webbackend.rule=Host(`localhost`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.webbackend.entrypoints=websecure"
+      - "traefik.http.services.webbackend.loadbalancer.server.port=8000"
+    healthcheck:
+      test: "python3 -c 'import http.client; conn = http.client.HTTPConnection(\"localhost\", 8000); conn.request(\"GET\", \"/api/health\"); res = conn.getresponse(); exit(0) if res.status == 200 else exit(1)'"
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 30s
+
+
+networks:
+  traefik_proxy:

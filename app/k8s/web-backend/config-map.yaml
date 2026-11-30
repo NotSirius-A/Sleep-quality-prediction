@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-backend-config
+  labels:
+    app: web-backend
+data:
+  FLASK_ENV: "production"
+  FLASK_DEBUG: "0"
+  MODEL_PATH: "/models/sleep_fatigue_pipeline.skops"
+  LOG_LEVEL: "INFO"
