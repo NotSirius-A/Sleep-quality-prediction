@@ -1,10 +1,12 @@
+from pathlib import Path
+
 import pytest
 
-from app import create_app
-from app.api import inference
-from app.config import TestConfig
+from flask_app import create_app
+from flask_app.api import inference
+from flask_app.config import TestConfig
 
-MODEL_PATH = "../../artifacts/sleep_fatigue_pipeline.skops"
+MODEL_PATH = str(Path(__file__).resolve().parents[1] / "ML_models" / "sleep_fatigue_pipeline.skops")
 
 VALID = {
     "bedtime_phone_minutes": 20,
